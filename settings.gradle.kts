@@ -11,15 +11,18 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
+plugins {
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
         mavenCentral()
-        maven (url="https://jitpack.io")
     }
 }
 
 rootProject.name = "Croperino"
 include(":app")
 include(":croperino")
+include(":sample-shared")

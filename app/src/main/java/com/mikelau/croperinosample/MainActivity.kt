@@ -1,119 +1,57 @@
 package com.mikelau.croperinosample
 
-import android.Manifest
-import android.content.Intent
-import android.net.Uri
+import android.graphics.BitmapFactory
 import android.os.Bundle
-import android.widget.Button
-import android.widget.ImageView
-import androidx.appcompat.app.AppCompatActivity
-import com.lorenzofelletti.permissions.PermissionManager
-import com.lorenzofelletti.permissions.dispatcher.dsl.checkPermissions
-import com.lorenzofelletti.permissions.dispatcher.dsl.doOnDenied
-import com.lorenzofelletti.permissions.dispatcher.dsl.doOnGranted
-import com.lorenzofelletti.permissions.dispatcher.dsl.showRationaleDialog
-import com.lorenzofelletti.permissions.dispatcher.dsl.withRequestCode
-import com.mikelau.croperino.Croperino
-import com.mikelau.croperino.CroperinoConfig
-import com.mikelau.croperino.CroperinoFileUtil
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.mikelau.croperino.AspectRatio
+import com.mikelau.croperino.CropOptions
+import com.mikelau.croperino.CroperinoContract
+import com.mikelau.croperino.CroperinoRequest
+import com.mikelau.croperino.sample.SampleScreen
+import com.mikelau.croperino.sample.SampleTheme
 
-class MainActivity : AppCompatActivity() {
-
-    lateinit var btnCamera: Button
-    lateinit var btnGallery: Button
-    lateinit var ivMain: ImageView
-    lateinit var permissionManager: PermissionManager
-
-    companion object {
-        private const val POSITION_REQUEST_CODE = 1
-        private val POSITION_REQUIRED_PERMISSIONS = arrayOf(
-            Manifest.permission.CAMERA,
-            Manifest.permission.READ_EXTERNAL_STORAGE,
-            Manifest.permission.WRITE_EXTERNAL_STORAGE,
-            Manifest.permission.MANAGE_EXTERNAL_STORAGE,
-            Manifest.permission.READ_MEDIA_IMAGES,
-            Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
-        )
-    }
-
+class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
-        btnCamera = findViewById(R.id.btn_camera)
-        btnGallery = findViewById(R.id.btn_gallery)
-        ivMain = findViewById(R.id.iv_main)
-
-        permissionManager = PermissionManager(this)
-
-        permissionManager buildRequestResultsDispatcher {
-            withRequestCode(POSITION_REQUEST_CODE) {
-                checkPermissions(POSITION_REQUIRED_PERMISSIONS)
-                showRationaleDialog(message = "Please accept all permission to use Croperino Library")
-                doOnGranted {
+        setContent {
+            SampleTheme {
+                // The demo UI lives in :sample-shared so the iOS app shows the same screen.
+                SampleScreen { onImage ->
+                    // Android-only: the Activity-based API for View / XML apps.
+                    val context = LocalContext.current
+                    val launcher = rememberLauncherForActivityResult(CroperinoContract()) { uri ->
+                        if (uri == null) return@rememberLauncherForActivityResult
+                        val bitmap = context.contentResolver.openInputStream(uri)?.use(BitmapFactory::decodeStream)
+                        if (bitmap != null) onImage(bitmap.asImageBitmap(), "Contract result: $uri")
+                    }
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text("View-based apps (CroperinoContract)", style = MaterialTheme.typography.titleSmall)
+                            OutlinedButton(
+                                onClick = {
+                                    launcher.launch(CroperinoRequest(options = CropOptions(aspectRatio = AspectRatio.Square)))
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text("Launch CroperinoActivity") }
+                        }
+                    }
                 }
-                doOnDenied {
-                }
             }
         }
-
-        permissionManager checkRequestAndDispatch POSITION_REQUEST_CODE
-        permissionManager.checkRequestAndDispatch(
-            POSITION_REQUEST_CODE
-        )
-
-        CroperinoConfig(
-            "IMG_" + System.currentTimeMillis() + ".jpg",
-            "/MikeLau/Pictures/",
-            "/sdcard/MikeLau/Pictures/"
-        )
-        CroperinoFileUtil.setupDirectory(this)
-
-        btnCamera.setOnClickListener {
-            Croperino.prepareCamera(this)
-        }
-
-        btnGallery.setOnClickListener {
-            Croperino.prepareGallery(this)
-        }
-    }
-
-    public override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        when (requestCode) {
-            CroperinoConfig.REQUEST_TAKE_PHOTO -> if (resultCode == RESULT_OK) {
-                Croperino.runCropImage(CroperinoFileUtil.tempFile!!, this, true, 1, 1,
-                    com.mikelau.croperino.R.color.gray,
-                    com.mikelau.croperino.R.color.gray_variant
-                )
-            }
-
-            CroperinoConfig.REQUEST_PICK_FILE -> if (resultCode == RESULT_OK) {
-                CroperinoFileUtil.newGalleryFile(data!!, this@MainActivity)
-                Croperino.runCropImage(
-                    CroperinoFileUtil.tempFile!!,
-                    this@MainActivity,
-                    true,
-                    1,
-                    1,
-                    com.mikelau.croperino.R.color.gray,
-                    com.mikelau.croperino.R.color.gray_variant
-                )
-            }
-
-            CroperinoConfig.REQUEST_CROP_PHOTO -> if (resultCode == RESULT_OK) {
-                val i = Uri.fromFile(CroperinoFileUtil.tempFile)
-                ivMain.setImageURI(i)
-            }
-
-            else -> {}
-        }
-    }
-
-    override fun onRequestPermissionsResult(
-        requestCode: Int, permissions: Array<out String>, grantResults: IntArray
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        permissionManager.dispatchOnRequestPermissionsResult(requestCode, grantResults)
     }
 }

@@ -1,0 +1,61 @@
+# XcodeGen spec for the iOS sample app.
+# Regenerate iosApp.xcodeproj after editing:  cd iosApp && xcodegen generate
+name: iosApp
+options:
+  bundleIdPrefix: com.mikelau.croperino
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+
+targets:
+  iosApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: iosApp
+    info:
+      path: iosApp/Info.plist
+      properties:
+        CFBundleDisplayName: Croperino
+        CFBundleShortVersionString: "3.0.0"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        # Required by Croperino to use the camera (without it Croperino returns
+        # CroperinoError.MissingCameraUsageDescription instead of letting iOS kill the app).
+        NSCameraUsageDescription: "Take a photo to crop it."
+        # Gallery uses PHPickerViewController, which needs no photo library permission.
+        # Lets Compose render at 120Hz on ProMotion displays
+        CADisableMinimumFrameDurationOnPhone: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mikelau.croperino.iosApp
+        PRODUCT_NAME: Croperino
+        CODE_SIGN_STYLE: Automatic
+        # Set your team here (or in Xcode > Signing) to run on a physical device (needed for the camera)
+        DEVELOPMENT_TEAM: ""
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        FRAMEWORK_SEARCH_PATHS:
+          - "$(inherited)"
+          - "$(SRCROOT)/../sample-shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
+        OTHER_LDFLAGS:
+          - "$(inherited)"
+          - "-framework"
+          - "SampleShared"
+    preBuildScripts:
+      - name: Compile Kotlin Framework
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ "YES" = "$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED" ]; then
+            echo "Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \"YES\""
+            exit 0
+          fi
+          cd "$SRCROOT/.."
+          ./gradlew :sample-shared:embedAndSignAppleFrameworkForXcode

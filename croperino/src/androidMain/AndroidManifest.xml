@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+      No permissions are declared on purpose:
+      * Gallery uses the system Photo Picker, which needs no storage / media permission.
+      * Camera uses the system camera app (ACTION_IMAGE_CAPTURE), which needs no CAMERA permission
+        unless *your* app declares it. If it does, Croperino requests it at runtime for you.
+    -->
+    <uses-feature
+        android:name="android.hardware.camera.any"
+        android:required="false" />
+
+    <!-- Lets Croperino check whether a camera app is installed (Android 11+ package visibility). -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+
+    <application>
+        <!-- Own subclass + authority so it never clashes with the host app's FileProvider. -->
+        <provider
+            android:name="com.mikelau.croperino.CroperinoFileProvider"
+            android:authorities="${applicationId}.croperino.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/croperino_file_paths" />
+        </provider>
+
+        <!-- Host for CroperinoContract (View / Activity based apps). -->
+        <activity
+            android:name="com.mikelau.croperino.CroperinoActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
+            android:exported="false"
+            android:theme="@style/Theme.Croperino.Transparent" />
+
+        <!-- Back-ports the Photo Picker to Android 4.4 - 10 through Google Play services. -->
+        <service
+            android:name="com.google.android.gms.metadata.ModuleDependencies"
+            android:enabled="false"
+            android:exported="false"
+            tools:ignore="MissingClass">
+            <intent-filter>
+                <action android:name="com.google.android.gms.metadata.MODULE_DEPENDENCIES" />
+            </intent-filter>
+            <meta-data
+                android:name="photopicker_activity:0:required"
+                android:value="" />
+        </service>
+    </application>
+</manifest>
